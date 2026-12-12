@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#08141e">
 <meta name="color-scheme" content="dark">
-<title>KICK ARC • K–10 / v1.1</title>
-<meta name="version" content="v1.1">
+<title>KICK ARC • K–10 / v1.2</title>
+<meta name="version" content="v1.2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff5838' d='M10 4h9L8 36H0zm12 0h17L23 20l8 16H20l-8-16z'/%3E%3C/svg%3E">
 <style>
 
@@ -549,7 +549,7 @@ canyon:["CANYON","峡谷","峡谷","CANYON","CAÑÓN","SCHLUCHT","협곡"],
 finishSign:["FINISH","终点","ゴール","ARRIVÉE","META","ZIEL","결승선"],
 replaySaved:["REPLAY SAVED","回放已保存","リプレイ保存済み","REPLAY ENREGISTRÉ","REPETICIÓN GUARDADA","AUFNAHME GESICHERT","리플레이 저장됨"],
 five:["5 VEHICLES","飞越五车","車両 5 台","5 VÉHICULES","5 VEHÍCULOS","5 FAHRZEUGE","차량 5대"],
-autoBrake:["AUTO BRAKE","自动减速","自動減速","FREINAGE AUTO","FRENADO AUTO","BREMSASSISTENT","자동 감속"],
+paceHelp:["Jump slow motion","起跳前慢放辅助","ジャンプ補助スロー","Aide au saut au ralenti","Ayuda en cámara lenta","Sprunghilfe in Zeitlupe","점프 슬로 모션 보조"],
 armed:["JUMP ARMED","起跳就绪","ジャンプ準備完了","SAUT PRÊT","SALTO LISTO","SPRUNG BEREIT","점프 준비 완료"],
 charging:["PRESSURIZING","蓄压中","加圧中","MISE EN PRESSION","PRESURIZACIÓN","DRUCKAUFBAU","가압 중"],
 cold:["COLD AIR","冷气","冷気","AIR FROID","AIRE FRÍO","KALTLUFT","냉기"],
@@ -696,6 +696,7 @@ const pref=k=>{try{return localStorage.getItem('ka10-v3-'+k)}catch(e){return nul
 const persist=(k,v)=>{try{localStorage.setItem('ka10-v3-'+k,v)}catch(e){}};
 let language=max(0,indexOfLang(pref('lang')||navigator.language)),metric=pref('units')?pref('units')==='km/h':language!==0;
 let story=pref('story')!=='off',fullGuide=pref('passed')!=='1',outroTime=0,introAge=0;
+let assist=pref('pace')?pref('pace')==='on':fullGuide&&!reduced;
 const tr=k=>lex[k]&&(lex[k][language]||lex[k][0])||k;
 const English=Object.create(null);for(const k of Object.keys(lex))English[lex[k][0]]=k;
 const phrase=s=>tr(English[s]||s),unit=()=>metric?'km/h':'mph';
@@ -714,12 +715,12 @@ function selectLocale(i){
 }
 function localize(){
  document.documentElement.lang=locales[language];document.documentElement.style.setProperty('--cjk',scriptFont());
- document.title='KICK ARC • K–10 / v1.1 • '+tr('night');
+ document.title='KICK ARC • K–10 / v1.2 • '+tr('night');
  window.failureCopy=tr('loss');$('loss').children[0].textContent=tr('loss');$('loss').children[1].textContent=tr('reload');
  for(let [id,key] of Object.entries({world:'course',boot:'loading',viewCar:'camera',controls:'controls',settings:'settings',fullBtn:'full',prev:'previousMode',next:'nextMode',modePick:'driveMode',pauseBtn:'pause',replayBtn:'replay',close:'close',studio:'studio',angle:'changeView',earlier:'prevClip',later:'nextClip',playFilm:'playPause',seek:'position',film:'replay',exitStudio:'back'})){
   let b=$(id);b.setAttribute('aria-label',tr(key));if(b.tagName==='BUTTON')b.title=tr(key)
  }
- $('testName').textContent=tr('night')+'   /   v1.1';$('status').textContent=tr('course');
+ $('testName').textContent=tr('night')+'   /   v1.2';$('status').textContent=tr('course');
  $('exitStudio').innerHTML=icon('aL')+'<span>'+tr('back')+'</span>';
  document.querySelector('#studioHead .tiny').textContent=tr('replay')+'   /   15 s';
  $('skip').innerHTML=tr('skip')+icon('go');
@@ -747,12 +748,12 @@ const incoming=a=>a.phase==='ready'||a.phase==='runup'||a.phase==='retry';
 const onBend=a=>a.phase==='ascent'||a.phase==='settle'||a.phase==='rollback';
 const climax=a=>a.kind==='canyon';
 const driving=a=>a.phase==='drive';
-const rowAt=249,liftAt=rowAt-28.5,brakeAt=64,armAt=78;
+const rowAt=206,liftAt=rowAt-28.5,padNotice=46,armAt=78;
 const convoy=[
  {z:-14.25,type:0,l:4.66,h:1.54},{z:-8.69,type:1,l:5.4,h:1.89},
  {z:-3.12,type:2,l:4.66,h:2.11},{z:2.03,type:4,l:4.66,h:1.54},{z:11.58,type:3,l:13.3,h:3.86}
 ];
-const liftSpeed=()=>[79,76,73][mode]/mph,slowSpan=25*dt,slowRate=slowSpan/.6;
+const liftSpeed=()=>[79,79.3,79.7][mode]/mph,slowSpan=25*dt,slowRate=slowSpan/.6;
 const isImpact=a=>a.rowFlight&&a.kind==='jump'&&a.airT<slowSpan-.0000001;
 const launchClock=a=>max(0,a.time-a.runStart);
 const portal=3280,dryAt=3510,edge=4270,farEdge=edge+228,finish=edge+506,roadW=9.2;
@@ -761,9 +762,9 @@ const tunnels=[[965,1185],[1645,1850],[portal-89,dryAt]];
 const bends=[[365,188,.0031],[954,245,-.00262],[1592,258,.00262],[2910,295,-.00261],[3290,197,.00082]];
 // The road signs, the AI traffic, swept collision volumes and replay all
 // reference the same five stations (the moving pair is a single encounter).
-const flowMarks=[765,1410,2040,2260,2660],holdTime=.28;
+const flowMarks=[765,1410,2040,2270,2660],holdTime=.28;
 const movingSpeed=i=>i===2?24:i===3?33:0;
-const turnZones=[[314,531],[902,1170],[1548,1819],[2880,3168]];
+const turnZones=[[288,531],[902,1170],[1548,1819],[2866,3168]];
 function flowAt(a,i){
  const u=movingSpeed(i);
  if(!u)return flowMarks[i];
@@ -785,26 +786,31 @@ function approachTime(a,i){
  return d/max(12,a.v-vel,min(40,a.v+9))
 }
 function turnGate(s){for(const b of turnZones)if(s>=b[0]&&s<=b[1])return b;return null}
+// Full pace through the approach. Soften only the end of an unanswered prompt.
+// The flight and replay clocks remain independent of input assistance.
+const hopCue=i=>i===4?1.85:1.35;
+function lipZone(a){return a.s>=edge-clamp(a.v*.74,67,126)&&a.s<=edge}
+function setPace(a,ds){
+ let target=1;
+ if(assist&&driving(a)&&!a.kind&&!a.queued&&a.press<0&&a.lock<=0){
+  const i=nextWave(a);
+  if(i>=0){
+   const eta=approachTime(a,i),late=hopCue(i)-.30;
+   target=1-.40*smooth(late,late-.30,eta)*(1-smooth(.26,.04,eta))
+  }
+ }
+ // Limit the derivative even when a button is pressed or a moving car passes.
+ a.pace+=clamp(target-a.pace,-ds*1.55,ds*2.7)
+}
 function raceRate(a){
  if(isImpact(a))return slowRate;
  if(climax(a))return reduced?1:1-.45*smooth(.64,.92,a.airT)*(1-smooth(1.32,1.57,a.airT));
- if(a.jumpBuf&&keys.Space&&a.s>=edge-67&&a.s<=edge)return fullGuide?.30:.72;
- if(!fullGuide)return 1;
- if(a.docked)return .30;
- if(driving(a)&&!a.kind&&!a.queued&&a.press<0){
-  if(!a.armed&&a.s>=armAt+12&&a.s<liftAt-24)return .30;
-  const b=turnGate(a.s);
-  if(b&&!a.grip&&a.s<b[0]+46)return .30;
-  const i=nextWave(a);
-  if(i>=0){const eta=approachTime(a,i);if(eta<=(i===4?1.75:1.06)&&eta>(i===4?1.05:.48))return .30}
-  if(!a.jumpBuf&&a.s>edge-397&&a.s<=edge)return .30;
-
- }
- return 1
+ if(a.docked&&fullGuide&&!reduced)return .30;
+ return a.pace
 }
 function clearPress(all){
  g.press=-1;g.freeHover=false;
- if(all){g.queued='';g.queuedID=0;g.armed=g.preload=false;g.jumpBuf=0}
+ if(all){g.edgeTap=false;g.queued='';g.queuedID=0;g.armed=g.preload=false;g.jumpBuf=0}
  if(!g.armed&&!g.queued)g.charge=0
 }
 function lowPressure(){clearPress(true);tell('LOW AIR','Keep driving to refill',1.07,'bad')}
@@ -819,9 +825,9 @@ function commitPress(big){
  if(big&&g.s>edge-405&&g.s<=edge){
   g.jumpBuf=1;tell('JUMP ARMED','Auto release at the edge',.56,'good');sfx('lock',.5);return
  }
- const i=nextWave(g),type=big?'big':'small',target=i>=0&&approachTime(g,i)<(big?2.05:1.34)?i+1:0;
+ const i=nextWave(g),type=big?'big':'small',target=i>=0&&approachTime(g,i)<(big?2.05:1.44)?i+1:0;
  if(big&&target===5&&g.gas<59){lowPressure();return}
- if(target&&approachTime(g,i)>(big?1.04:.637)){
+ if(target&&approachTime(g,i)>(big?1.04:.70)){
   g.queued=type;g.queuedID=target;g.charge=big?.65:.22;clearNotice();return
  }
  beginJump('jump',false,type,target)
@@ -832,7 +838,7 @@ function advanceCharge(){
   if(g.charge>=1)commitPress(true)
  }
  if(g.queued){
-  const big=g.queued==='big',releaseAt=big?1.04:.637,left=approachTime(g,g.queuedID-1)-releaseAt;
+  const big=g.queued==='big',releaseAt=big?1.04:.70,left=approachTime(g,g.queuedID-1)-releaseAt;
   g.charge=big?.65+.35*smooth(.30,0,left):.22+.31*smooth(.18,0,left);
   if(left<=0)beginJump('jump',false,g.queued,g.queuedID)
  }
@@ -878,7 +884,7 @@ function frame(s){
 function tunnel(s){return tunnels.some(t=>s>t[0]&&s<t[1])}
 const desert=s=>REV>=3?smooth(portal+15,dryAt-16,s):0;
 const round=(n,m=1)=>Math.round(n/m)*m;
-function fresh(){return {jumpType:'',wave:0,flowBits:0,triggerA:-1,triggerB:-1,press:-1,wall:0,queued:'',queuedID:0,coast:false,relaunch:false,wingSet:false,freeHover:false,phase:'ready',runStart:0,fanAt:-1,bendAt:-1,topAt:-1,dropAt:-1,driveAt:-1,retryAt:-1,failAt:-1,failPeak:0,trackAngle:0,slide:0,approachGas:250,shelfAt:0,shelfSpeed:0,restarts:0,learnGrip:false,rowAtTime:-1,finalAt:-1,gapAt:-1,dreamAt:-1,hundred:0,activeTime:0,s:lineS,x:0,v:0,h:0,vy:0,vx:0,steer:0,roll:0,rollFrom:0,rollTarget:0,rollT:0,rollLen:0,turns:0,kind:'',time:0,clock:0,airT:0,airStart:0,airS:0,hover:0,holding:false,grip:false,throttle:0,aero:0,wing:0,gas:250,force:0,lat:0,slip:0,skid:0,kick:0,land:0,score:0,combo:0,stunt:0,cleared:0,pending:0,bad:false,flaw:0,lock:0,notice:'',extra:'',until:0,style:'',spark:-10,hit:-10,sixty:0,top:0,peak:0,downforce:0,peakH:0,span:0,record:false,boost:false,jumpBuf:0,jumped:0,fan:0,report:'',attempts:0,inverted:false,loopOK:false,water:0,wet:1,finished:false,rotor:0,thrust:0,airX:0,groundAt:-10,groundS:0,groundX:0,rowFlight:false,rollChosen:false,armed:false,charge:0,preload:false,dir:1,rollStart:-10,rollSign:1,catchJet:0,docked:false,braking:false}}
+function fresh(){return {pace:1,edgeTap:false,jumpType:'',wave:0,flowBits:0,triggerA:-1,triggerB:-1,press:-1,wall:0,queued:'',queuedID:0,coast:false,relaunch:false,wingSet:false,freeHover:false,phase:'ready',runStart:0,fanAt:-1,bendAt:-1,topAt:-1,dropAt:-1,driveAt:-1,retryAt:-1,failAt:-1,failPeak:0,trackAngle:0,slide:0,approachGas:250,shelfAt:0,shelfSpeed:0,restarts:0,learnGrip:false,rowAtTime:-1,finalAt:-1,gapAt:-1,dreamAt:-1,hundred:0,activeTime:0,s:lineS,x:0,v:0,h:0,vy:0,vx:0,steer:0,roll:0,rollFrom:0,rollTarget:0,rollT:0,rollLen:0,turns:0,kind:'',time:0,clock:0,airT:0,airStart:0,airS:0,hover:0,holding:false,grip:false,throttle:0,aero:0,wing:0,gas:250,force:0,lat:0,slip:0,skid:0,kick:0,land:0,score:0,combo:0,stunt:0,cleared:0,pending:0,bad:false,flaw:0,lock:0,notice:'',extra:'',until:0,style:'',spark:-10,hit:-10,sixty:0,top:0,peak:0,downforce:0,peakH:0,span:0,record:false,boost:false,jumpBuf:0,jumped:0,fan:0,report:'',attempts:0,inverted:false,loopOK:false,water:0,wet:1,finished:false,rotor:0,thrust:0,airX:0,groundAt:-10,groundS:0,groundX:0,rowFlight:false,rollChosen:false,armed:false,charge:0,preload:false,dir:1,rollStart:-10,rollSign:1,catchJet:0,docked:false,braking:false}}
 let g=fresh(),seen=new Set(),historyFrames=[],lastRun=0;
 function tell(a,b='',d=1.3,style='info'){g.notice=a;g.extra=b;g.until=g.time+d;g.style=style}
 function clearNotice(){g.until=-1}
@@ -985,7 +991,11 @@ function releaseKey(k,cancel=false){
  if(k==='Space'&&app==='race'){
   if(cancel)clearPress(false);
   else if(g.press>=0)commitPress(g.wall-g.press>=holdTime);
-  else if(g.jumpBuf&&g.s>=edge-67&&g.s<=edge&&g.gas>=43&&g.v>88){g.score+=200;if(g.v>126)beginJump('canyon')}
+  else if(g.jumpBuf&&!g.edgeTap&&lipZone(g)&&g.gas>=43&&g.v>88){
+   // Remember an early release without launching before the original last 67 m.
+   g.score+=200;g.edgeTap=true;
+   if(g.v>126&&g.s>=edge-67)beginJump('canyon')
+  }
   g.freeHover=false
  }
  keys[k]=false
@@ -1145,13 +1155,12 @@ function physics(ds,slice){
  else acc=-1.4-.00063*g.v*g.v;
  if(!air&&g.sixty)acc-=g.slip*8+abs(g.steer)*1.6;
  if(g.lock>0)acc=min(0,acc);
- // The pressure pad is reached only after a long, smooth speed reduction.
- let approach=!air&&before>=brakeAt&&before<liftAt;
+ // Feed in torque instead of overshooting the pad and braking back to launch speed.
+ const approach=!air&&before<liftAt;
  g.braking=false;
- if(approach){
-  let target=liftSpeed(),safe=sqrt(target*target+2*17.9*max(0,liftAt-34-before));
-  if(v0+acc*ds>safe){acc=min(acc,max(-22,(safe-v0)/ds));g.braking=acc<-.2}
-
+ if(approach&&!brake&&power>0&&acc>0){
+   const goal=liftSpeed()*(.94+.06*smooth(32,liftAt-19,before));
+   acc=min(acc,max(0,(goal-v0)*3.5))
  }
  g.v=max(0,g.v+acc*ds);
  if(g.v>cap&&!air)g.v=max(cap,min(v0,g.v)-ds*12);
@@ -1196,6 +1205,7 @@ function physics(ds,slice){
  }
  checkFlow();
  if(REV===3)canyonStep(before);
+ setPace(g,ds);
  if(!g.water&&g.top>=382.96){g.water=1;g.score+=1200;g.spark=g.time;tell('highSpeed','+1200',.8,'good')}
  if(REV===3)sampleRace();
  if(g.s>=finish&&g.finished||g.time-g.driveAt>=90)finishRun(g.s>=finish&&g.finished);
@@ -1220,6 +1230,7 @@ function levelAt(a,port,home){
 // from the collidable deck; a missed flight returns to the local approach.
 function canyonStep(before){
  if(g.s<edge-269)return;
+ if(g.edgeTap&&g.jumpBuf&&g.s>=edge-67&&g.s<=edge&&g.v>126&&g.lock<=0)beginJump('canyon');
  if(before<=edge&&g.s>edge){
   if(g.kind&&g.kind!=='fall'){g.kind='canyon';g.jumpType='canyon';g.h+=6}
   else if(g.jumpBuf&&g.gas>=43&&g.v>18&&g.lock<=0){beginJump('canyon');g.h+=6}
@@ -1238,7 +1249,7 @@ function canyonMiss(){
 function finalCue(a){
  if(a.s>farEdge)return [tr('straight'),round(finish-a.s)+' m    /    '+a.score+' '+tr('points'),ink];
  if(a.s<edge-485)return [mode===2?speedLabel(383):tr('canyon'),mode===2?tr('speedGoal')+'    /    '+tr('lowWing'):speedLabel(215)+'   /   '+tr('lowWing'),ice];
- if(a.jumpBuf)return [tr('armed'),round(edge-a.s)+' m    /    '+tr(keys.Space?(a.s>=edge-67?'lip':'keepHold'):'edgeReady'),ice];
+ if(a.jumpBuf)return [tr('armed'),round(edge-a.s)+' m    /    '+tr(keys.Space?(lipZone(a)?'lip':'keepHold'):'edgeReady'),ice];
  return [tr('canyon')+'   '+round(edge-a.s)+' m',tr('gap')+'    /    228 m',a.s>edge-397?hot:ink]
 }
 let W=1,H=1,renderW=1,renderH=1,ratio=1,recording=false,cutTime=0;
@@ -1725,7 +1736,7 @@ function cue(a){
  if(!driving(a))return a.fanAt>=0?[tr('suction')+'   '+num(2,1)+' G',a.docked?tr('invert')+'    /    18 m':tr('runup')+'   /   '+round(a.trackAngle*180/PI)+'°',ice]:null;
   const i=nextWave(a);
  if(a.press>=0)return [tr('charging')+'  '+round(a.charge*100)+'%',tr('holdBig'),ice];
- if(!a.kind&&i>=0&&approachTime(a,i)<1.93&&!(a.time<a.until&&a.style==='bad')){
+ if(!a.kind&&i>=0&&approachTime(a,i)<2.08&&!(a.time<a.until&&a.style==='bad')){
   const metres=round(flowAt(a,i)-a.s);
   return [tr('block'+(i+1))+'   ·   '+metres+' m',a.queued?tr('armed'):tr(i===4?'bigName':'hopName')+'    /    '+(i===4?59:25)+' kg',a.queued?ice:i===4?hot:ink]
  }
@@ -1741,12 +1752,11 @@ function cue(a){
   if(a.rollT)return [tr('roll')+'   '+round(abs(a.roll)*180/PI)+'°',tr('steady'),ice];
   return a.peakH>0&&a.vy<-.6?[tr('touchdown'),num(a.h,1)+' m     /     '+tr(abs(a.roll)<.22?'level':'bank'),ink]:[tr('flight')+'   '+num(a.h,1)+' m',tr(a.turns?'rollDone':'roll'),ice]
  }
- if(a.s>brakeAt-18&&a.s<liftAt){
+ if(a.s>padNotice&&a.s<liftAt){
   let l=round(liftAt-a.s);
   if(a.preload)return [tr('charging'),tr('cold')+'    /    '+round(a.charge*100)+'%',ice];
   if(a.armed)return [tr('armed'),(a.rollChosen?tr(a.dir>0?'rollL':'rollR')+'   /   ':'')+l+' m    /    '+tr('toLift'),ice];
-  if(a.s<armAt)return [tr('five'),tr('autoBrake')+'    /    '+speedNum(liftSpeed())+' '+unit(),ink];
-  return [tr('five'),tr('autoBrake')+'   /   '+l+' m   '+tr('toLift'),a.s>=liftAt-119?ice:ink]
+  return [tr('five'),l+' m    /    '+tr('toLift'),a.s>=armAt+12?ice:ink]
  }
  if(a.s>dryAt)return finalCue(a);
  let k=curvature(a.s+115)||curvature(a.s);
@@ -1879,11 +1889,11 @@ function coach(a){
  if(!driving(a))return '';
  if(a.finished)return finish-a.s>53&&!a.grip?'landGrip':'';
  if(a.kind)return (a.rowFlight||a.wave===5&&a.jumpType==='big')&&!a.turns&&!a.rollT&&!a.rollChosen?'rollHelp':'';
- if(a.s>=edge-397&&a.s<=edge)return a.jumpBuf?(a.s>=edge-67&&keys.Space?'lip':''):'holdGap';
- if(a.s>=armAt+12&&a.s<liftAt)return a.armed?(a.rollChosen||a.s<liftAt-13?'':'rollHelp'):'holdFlip';
+ if(a.s>=edge-397&&a.s<=edge)return a.jumpBuf?(lipZone(a)&&keys.Space?'lip':''):'holdGap';
+ if(a.s>=armAt+6&&a.s<liftAt)return a.armed?(a.rollChosen||a.s<liftAt-14?'':'rollHelp'):'holdFlip';
  if(a.queued)return a.queuedID===5&&a.queued==='big'&&!a.rollChosen?'rollHelp':'';
  const i=nextWave(a);
- if(i>=0&&approachTime(a,i)<=(i===4?1.75:1.06))return i===4?'holdBig':i===3?'tapAgain':'tapHop';
+ if(i>=0&&approachTime(a,i)<=hopCue(i))return i===4?'holdBig':i===3?'tapAgain':'tapHop';
  if(turnGate(a.s))return a.grip?'':'gripHelp';
  if(a.grip)return 'releaseGrip';
  if(a.s>dryAt-6&&a.aero&&a.s<edge-397)return 'wingSprint';
@@ -2223,6 +2233,7 @@ function settingsBody(){
  let select='<div class="row"><label for="language">'+tr('language')+'</label><div class="picker"><select id="language" dir="ltr">'+autonyms.map((n,k)=>'<option lang="'+locales[k]+'" value="'+k+'"'+(k===language?' selected':'')+'>'+n+'</option>').join('')+'</select>'+icon('aR')+'</div></div>';
  return select+row(tr('units'),'units',unit())+row(tr('story'),'story',onoff(story))+
  row(tr('restore'),'restore',tr(fullGuide?'fullTips':'minimal'))+
+ row(tr('paceHelp'),'pace',onoff(assist))+
   graphicsSetting()+
  row(tr('cruise'),'cruise',onoff(cruise))+row(tr('fps'),'fps',onoff(showFPS))+row(tr('sound'),'mute',onoff(!muted))+
  '<p>'+tr('simulation')+'</p><p class="footnote">'+tr('disclaimer')+'</p>'
@@ -2287,7 +2298,7 @@ function reset(home=false){
 }
 function finishRun(done){
  g.complete=done&&g.finished;g.outOfTime=!done;lastRun=g.score;endTape();
- if(g.complete){fullGuide=false;persist('passed','1')}
+ if(g.complete){fullGuide=false;if(!pref('pace'))assist=false;persist('passed','1')}
  if(g.complete&&story){outroTime=0;app='outro';clearKeys();visibility();sfx('homecoming',1)}
  else openPanel('end')
 }
@@ -2296,13 +2307,14 @@ function action(x){
  if(x==='menu')reset(true);
  if(x==='retry'){reset();keys.KeyW=keys.autoLaunch=true}
  if(x==='settings'||x==='controls')openPanel(x);
- if(['quality','fps','cruise','mute','units','restore','story'].includes(x)){
+ if(['pace','quality','fps','cruise','mute','units','restore','story'].includes(x)){
   if(x==='quality')changeGraphics();
+  if(x==='pace'){assist=!assist;persist('pace',assist?'on':'off')}
   if(x==='fps')showFPS=!showFPS;
   if(x==='cruise')cruise=!cruise;
   if(x==='mute')toggleSound();
   if(x==='units'){metric=!metric;persist('units',unit())}
-  if(x==='restore'){fullGuide=true;persist('passed','0')}
+  if(x==='restore'){fullGuide=true;if(!pref('pace'))assist=!reduced;persist('passed','0')}
   if(x==='story'){story=!story;persist('story',story?'on':'off');if(story&&!drawing)prepareDrawing()}
   toggleMode(0);dirty=true;$('panel').innerHTML=panelBody(panel)
  }
@@ -5307,7 +5319,7 @@ function warmRoute(){
  const lite=quality===0;
  setBuffers(lite?80:144,lite?45:81);
  const probe={...fresh(),phase:'drive',v:64,throttle:1,gas:180,docked:false,inverted:false,roll:0,fan:0,kind:'jump',h:.7,kick:1,airT:.07};
- for(let s of [1,230,521,775,1060,1420,1740,2040,2260,2650,2910,3260,3550,3910,4310,4700,4810]){
+ for(let s of [1,230,521,775,1060,1420,1740,2040,2270,2650,2910,3260,3550,3910,4310,4700,4810]){
   probe.s=s;probe.time=4.12;probe.hit=s===2650?3.97:-10;probe.airS=s;probe.kind=s===1?'jump':'';render(probe,false)
  }
 }
